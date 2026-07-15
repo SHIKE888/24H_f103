@@ -265,6 +265,19 @@ int main(void)
             }
             if (g_yaw.mode == MODE_HYBRID && g_yaw.hybrid_phase == 1)
             {
+                /* 进入循迹缓加速: 从35%速度斜坡上升, 给PID时间纠偏并线 */
+                if (g_yaw.hybrid_entry_cnt > 0)
+                {
+                    g_yaw.hybrid_entry_cnt--;
+                    float ramp = 1.0f - (float)g_yaw.hybrid_entry_cnt / (float)HYBRID_ENTRY_CYCLES;
+                    ramp = ramp * (1.0f - HYBRID_ENTRY_SPEED_MIN) + HYBRID_ENTRY_SPEED_MIN;
+                    g_track.base_speed = (int32_t)((float)g_yaw.base_speed * ramp);
+                }
+                else
+                {
+                    g_track.base_speed = g_yaw.base_speed; /* 缓加速完成, 恢复全速 */
+                }
+
                 if (g_track.state != TRACK_LOST)
                     Track_Process(trace_status);
             }

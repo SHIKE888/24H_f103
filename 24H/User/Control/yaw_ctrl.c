@@ -34,6 +34,7 @@ void YawCtrl_Init(void)
     g_yaw.auto_restart = 0;
     g_yaw.coast_flag = 0;
     g_yaw.coast_tick = 0;
+    g_yaw.hybrid_entry_cnt = 0;
     PID_Init(&g_yaw.pid_yaw, YAW_KP_DEFAULT, YAW_KI_DEFAULT,
              YAW_KD_DEFAULT, YAW_OUT_MAX);
     PID_SetAlpha(&g_yaw.pid_yaw, 0.2f);
@@ -103,14 +104,7 @@ void YawCtrl_Update(void)
     {
         if (!g_yaw.motors_on)
         {
-            /* 电机停止中: 等待延迟满后自动启动对应阶段 */
-            if (HAL_GetTick() - g_yaw.delay_tick >= START_DELAY_MS)
-            {
-                g_yaw.motors_on = 1;
-                g_yaw.hybrid_phase = g_yaw.pending_phase;
-                PID_Reset(&g_yaw.pid_yaw);
-                Motor_SetTargetSpeed_Reset(g_yaw.base_speed, g_yaw.base_speed);
-            }
+            /* auto_restart==0 (如刚切换模式): 保持静止, 等按键启动 */
             return;
         }
 
@@ -147,7 +141,8 @@ void YawCtrl_Update(void)
                 while (g_yaw.saved_yaw < -180.0f)
                     g_yaw.saved_yaw += 360.0f;
                 g_yaw.delay_tick = HAL_GetTick();
-                g_yaw.pending_phase = 1; /* 延迟后 → 循迹阶段 */
+                g_yaw.pending_phase = 1;                      /* 延迟后 → 循迹阶段 */
+                g_yaw.hybrid_entry_cnt = HYBRID_ENTRY_CYCLES; /* 启动缓加速 */
             }
         }
         else /* hybrid_phase == 1 */
