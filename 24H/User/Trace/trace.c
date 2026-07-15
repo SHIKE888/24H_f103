@@ -1,6 +1,6 @@
 /**
  * @file    trace.c
- * @brief   8路循迹传感器驱动 (高电平 = 黑线)
+ * @brief   8路循迹传感器驱动 (低电平 = 黑线)
  */
 
 #include "trace.h"
@@ -22,11 +22,11 @@ uint8_t Trace_ReadAll(void)
 {
     uint8_t value = 0;
 
-    /* trace0~3 (PB12~PB15) -> bit[3:0] */
-    value |= ((GPIOB->IDR >> 12) & 0x0F);
+    /* trace0~3 (PB12~PB15) -> bit[3:0] 取反: 低电平(黑线)=1 */
+    value |= ((~(GPIOB->IDR >> 12)) & 0x0F);
 
-    /* trace4~7 (PA8~PA11) -> bit[7:4] */
-    value |= (((GPIOA->IDR >> 8) & 0x0F) << 4);
+    /* trace4~7 (PA8~PA11) -> bit[7:4] 取反: 低电平(黑线)=1 */
+    value |= (((~(GPIOA->IDR >> 8)) & 0x0F) << 4);
 
     return value;
 }

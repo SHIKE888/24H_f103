@@ -1,9 +1,9 @@
 /**
  * @file    encoder.h
  * @brief   500线 GMR 编码器测速 (带防溢出处理)
- * @note    电机A: TIM3_CH1/CH2 (PB4/PB5, 已部分重映射)
- *          电机B: TIM4_CH1/CH2 (PB6/PB7)
- *          编码器模式: TIM_ENCODERMODE_TI1 (1倍频, 500线=500脉冲/转)
+ * @note    电机A(左): TIM3_CH1/CH2 (PB4/PB5)
+ *          电机B(右): TIM4_CH1/CH2 (PB6/PB7)
+ *          编码器模式: TIM_ENCODERMODE_TI12 (4倍频, 500线=2000脉冲/转)
  */
 
 #ifndef ENCODER_ENCODER_H_
@@ -12,8 +12,8 @@
 #include "main.h"
 
 /* ========================== 编码器参数 =============================== */
-#define ENCODER_LINES 500      /* 500线 GMR 编码器 */
-#define ENCODER_RESOLUTION 500 /* TI1模式: 1倍频, 500脉冲/转 */
+#define ENCODER_LINES 500       /* 500线 GMR 编码器 */
+#define ENCODER_RESOLUTION 2000 /* TI12模式: 4倍频, 500线×4=2000脉冲/转 */
 
 /* ========================== 数据结构 ================================= */
 

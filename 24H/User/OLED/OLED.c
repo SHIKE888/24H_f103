@@ -1,6 +1,6 @@
 /**
  * @file    OLED.c
- * @brief   0.96" OLED (SSD1306) 驱动实现 — 支持 I2C 阻塞 / DMA 非阻塞双模式
+ * @brief   0.96" OLED (SSD1306) 驱动实现 — 使用IIC2，不使用DMA
  * @author  Unicorn_Li (original), shike888
  * @date    2022-07-24
  * @license MIT

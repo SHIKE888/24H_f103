@@ -20,8 +20,8 @@ typedef struct
 {
     TrackState state;
     PID_t pid_line;
-    int32_t base_pwm;
-    int32_t search_pwm;
+    int32_t base_speed; /**< 目标编码器速度 (非PWM), 通过速度闭环实现 */
+    int32_t search_pwm; /**< 丢线搜索PWM (备用) */
     int32_t turn_limit;
     int16_t last_error;
 } TrackCtrl;

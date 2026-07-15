@@ -6,6 +6,7 @@
 "24h\i2c.o"
 "24h\spi.o"
 "24h\tim.o"
+"24h\usart.o"
 "24h\stm32f1xx_it.o"
 "24h\stm32f1xx_hal_msp.o"
 "24h\stm32f1xx_hal_gpio_ex.o"
@@ -23,6 +24,7 @@
 "24h\stm32f1xx_hal_spi.o"
 "24h\stm32f1xx_hal_tim.o"
 "24h\stm32f1xx_hal_tim_ex.o"
+"24h\stm32f1xx_hal_uart.o"
 "24h\system_stm32f1xx.o"
 "24h\oled.o"
 "24h\oledfont.o"
@@ -35,6 +37,7 @@
 "24h\key.o"
 "24h\pid.o"
 "24h\track.o"
+"24h\yaw_ctrl.o"
 --strict --scatter "24H\24H.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

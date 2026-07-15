@@ -1,15 +1,23 @@
 /**
  * @file    motor.c
  * @brief   TB6612 双路电机驱动实现
- * @note    TIM3_CH3(PB0)=MAPWM, TIM3_CH4(PB1)=MBPWM
- *          电机方向: MA1(PA1)/MA2(PA2), MB1(PA3)/MB2(PA4)
+ * @note    TIM2_CH1(PA15)=MAPWM, TIM2_CH2(PB3)=MBPWM
+ *          电机方向: MA1(PA1)/MA2(PA4), MB1(PC14)/MB2(PC15)
  */
 
 #include "motor.h"
 #include "tim.h"
+#include "encoder.h"
 
-/* 绝对值宏 */
-#define ABS(x) ((x) < 0 ? -(x) : (x))
+/* ==================== 速度闭环 PID 全局变量 ===================== */
+PID_t g_speed_pid_a = {0};
+PID_t g_speed_pid_b = {0};
+int32_t g_target_speed_a = 0;
+int32_t g_target_speed_b = 0;
+int32_t g_pwm_actual_a = 0;
+int32_t g_pwm_actual_b = 0;
+int32_t g_speed_snapshot_a = 0;
+int32_t g_speed_snapshot_b = 0;
 
 /* ========================== 限幅函数 ================================= */
 static int32_t clamp(int32_t val, int32_t min, int32_t max)
@@ -45,16 +53,19 @@ void MotorA_SetSpeed(int32_t speed)
     if (speed > 0)
     {
         MotorA_CW();
-        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, clamp(speed, PWM_MIN_DUTY, PWM_MAX_DUTY));
+        g_pwm_actual_a = clamp(speed, PWM_MIN_DUTY, PWM_MAX_DUTY);
+        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, g_pwm_actual_a);
     }
     else if (speed < 0)
     {
         MotorA_CCW();
-        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, clamp(-speed, PWM_MIN_DUTY, PWM_MAX_DUTY));
+        g_pwm_actual_a = clamp(-speed, PWM_MIN_DUTY, PWM_MAX_DUTY);
+        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, g_pwm_actual_a);
     }
     else
     {
         MotorA_Stop();
+        g_pwm_actual_a = 0;
         __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
     }
 }
@@ -65,16 +76,19 @@ void MotorB_SetSpeed(int32_t speed)
     if (speed > 0)
     {
         MotorB_CW();
-        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, clamp(speed, PWM_MIN_DUTY, PWM_MAX_DUTY));
+        g_pwm_actual_b = clamp(speed, PWM_MIN_DUTY, PWM_MAX_DUTY);
+        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, g_pwm_actual_b);
     }
     else if (speed < 0)
     {
         MotorB_CCW();
-        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, clamp(-speed, PWM_MIN_DUTY, PWM_MAX_DUTY));
+        g_pwm_actual_b = clamp(-speed, PWM_MIN_DUTY, PWM_MAX_DUTY);
+        __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, g_pwm_actual_b);
     }
     else
     {
         MotorB_Stop();
+        g_pwm_actual_b = 0;
         __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);
     }
 }
@@ -92,6 +106,59 @@ void Motor_Stop(void)
     MotorB_Stop();
     __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
     __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);
+    g_target_speed_a = 0;
+    g_target_speed_b = 0;
 }
 
-/* 编码器脉冲值即 PWM 占空比 (0~PWM_MAX_DUTY 范围自动限幅) */
+/* ======================= 速度闭环 PID 控制实现 ======================= */
+
+/**
+ * @brief 初始化速度闭环 PID 控制器
+ * @note  每次启动/模式切换前应调用, 清除积分累积和历史误差
+ */
+void Motor_SpeedControl_Init(void)
+{
+    PID_Reset(&g_speed_pid_a);
+    PID_Reset(&g_speed_pid_b);
+}
+
+/* ---- 目标速度设置 ---- */
+void Motor_SetTargetSpeedA(int32_t target) { g_target_speed_a = target; }
+void Motor_SetTargetSpeedB(int32_t target) { g_target_speed_b = target; }
+
+void Motor_SetTargetSpeed(int32_t a, int32_t b)
+{
+    g_target_speed_a = a;
+    g_target_speed_b = b;
+}
+
+void Motor_SetTargetSpeed_Reset(int32_t a, int32_t b)
+{
+    g_target_speed_a = a;
+    g_target_speed_b = b;
+    PID_Reset(&g_speed_pid_a);
+    PID_Reset(&g_speed_pid_b);
+}
+
+/**
+ * @brief 速度闭环更新函数 (应在 TIM1 中断中以 100Hz 周期调用)
+ * @note  使用标准增量式 PID 计算 PWM 输出, 积分项可消除稳态误差
+ */
+void Motor_SpeedControl_Update(void)
+{
+    /* 快照编码器值, 确保 PID 计算与 OLED 显示使用同一采样值 */
+    int32_t spd_a = Encoder_GetSpeedA();
+    int32_t spd_b = Encoder_GetSpeedB();
+    g_speed_snapshot_a = spd_a;
+    g_speed_snapshot_b = spd_b;
+
+    float pid_out_a = PID_Calc(&g_speed_pid_a,
+                               (float)g_target_speed_a,
+                               (float)spd_a);
+    float pid_out_b = PID_Calc(&g_speed_pid_b,
+                               (float)g_target_speed_b,
+                               (float)spd_b);
+
+    MotorA_SetSpeed((int32_t)pid_out_a);
+    MotorB_SetSpeed((int32_t)pid_out_b);
+}

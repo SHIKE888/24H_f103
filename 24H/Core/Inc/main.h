@@ -57,16 +57,16 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define MB1_Pin GPIO_PIN_14
+#define MB1_GPIO_Port GPIOC
+#define MB2_Pin GPIO_PIN_15
+#define MB2_GPIO_Port GPIOC
 #define ICM_CS_Pin GPIO_PIN_0
 #define ICM_CS_GPIO_Port GPIOA
 #define MA1_Pin GPIO_PIN_1
 #define MA1_GPIO_Port GPIOA
-#define MA2_Pin GPIO_PIN_2
+#define MA2_Pin GPIO_PIN_4
 #define MA2_GPIO_Port GPIOA
-#define MB1_Pin GPIO_PIN_3
-#define MB1_GPIO_Port GPIOA
-#define MB2_Pin GPIO_PIN_4
-#define MB2_GPIO_Port GPIOA
 #define ICM_SCK_Pin GPIO_PIN_5
 #define ICM_SCK_GPIO_Port GPIOA
 #define ICM_MISO_Pin GPIO_PIN_6

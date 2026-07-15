@@ -33,13 +33,13 @@ void Encoder_Update(uint32_t dt_ms)
 {
     (void)dt_ms;
 
-    /* 和例程一致: (short)CNT 转 int 返回, 处理16位符号溢出 */
-    int cnt_a = (int16_t)__HAL_TIM_GET_COUNTER(&htim3);
+    /* TIM3(PB4/PB5)=MA_ENCODER=左轮, TIM4(PB6/PB7)=MB_ENCODER=右轮 */
+    int cnt_a = (int16_t)__HAL_TIM_GET_COUNTER(&htim3); /* TIM3 → 左轮 A */
     __HAL_TIM_SET_COUNTER(&htim3, 0);
     g_encoder_A.pulse += cnt_a;
     g_encoder_A.speed = cnt_a;
 
-    int cnt_b = (int16_t)__HAL_TIM_GET_COUNTER(&htim4);
+    int cnt_b = (int16_t)__HAL_TIM_GET_COUNTER(&htim4); /* TIM4 → 右轮 B */
     __HAL_TIM_SET_COUNTER(&htim4, 0);
     g_encoder_B.pulse += cnt_b;
     g_encoder_B.speed = cnt_b;
