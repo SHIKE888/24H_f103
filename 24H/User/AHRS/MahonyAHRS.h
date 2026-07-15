@@ -1,0 +1,33 @@
+//=============================================================================================
+// MahonyAHRS.h
+//=============================================================================================
+//
+// Madgwick's implementation of Mayhony's AHRS algorithm.
+// See: http://www.x-io.co.uk/open-source-imu-and-ahrs-algorithms/
+//
+// Date         Author          Notes
+// 29/09/2011   SOH Madgwick    Initial release
+// 02/10/2011   SOH Madgwick    Optimised for reduced CPU load
+//
+//=============================================================================================
+#ifndef MahonyAHRS_h
+#define MahonyAHRS_h
+
+// =====================================================================================
+// 欧拉角顺序选择
+// =====================================================================================
+#define EULER_ORDER_ZYX 0
+#define EULER_ORDER_ZXY 1
+
+#ifndef EULER_ORDER
+#define EULER_ORDER EULER_ORDER_ZXY
+#endif
+
+void Mahony_Init(float sampleFrequency);
+void MahonyAHRSupdateIMU(float gx, float gy, float gz, float ax, float ay, float az);
+void Mahony_computeAngles(void);
+void Mahony_SetKp(float kp);
+
+extern float roll_mahony, pitch_mahony, yaw_mahony;
+
+#endif

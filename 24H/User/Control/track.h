@@ -1,0 +1,37 @@
+/**
+ * @file    track.h
+ * @brief   8路循迹小车控制接口
+ */
+
+#ifndef CONTROL_TRACK_H_
+#define CONTROL_TRACK_H_
+
+#include "main.h"
+#include "pid.h"
+
+typedef enum
+{
+    TRACK_IDLE = 0,
+    TRACK_RUN = 1,
+    TRACK_LOST = 2,
+} TrackState;
+
+typedef struct
+{
+    TrackState state;
+    PID_t pid_line;
+    int32_t base_pwm;
+    int32_t search_pwm;
+    int32_t turn_limit;
+    int16_t last_error;
+} TrackCtrl;
+
+void Track_Init(void);
+void Track_Start(void);
+void Track_Stop(void);
+void Track_SetBaseSpeed(int32_t base_pwm);
+void Track_Process(uint8_t trace_status);
+
+extern TrackCtrl g_track;
+
+#endif
