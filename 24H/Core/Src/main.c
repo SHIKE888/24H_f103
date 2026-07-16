@@ -199,7 +199,17 @@ int main(void)
                 g_yaw.target_yaw = yaw_mahony;
                 PID_Reset(&g_yaw.pid_yaw);
             }
-            else /* MODE_HYBRID */
+            else if (g_yaw.mode == MODE_HYBRID)
+            {
+                g_yaw.mode = MODE_FIG8;
+                g_yaw.hybrid_phase = 0;
+                g_yaw.fig8_sign = 1;
+                g_yaw.fig8_ref_yaw = 0.0f;
+                g_yaw.fig8_lap_count = 0;
+                g_yaw.target_yaw = yaw_mahony;
+                PID_Reset(&g_yaw.pid_yaw);
+            }
+            else /* MODE_FIG8 */
             {
                 /* → 循迹模式 */
                 YawCtrl_Stop();
@@ -216,9 +226,9 @@ int main(void)
                 /* 角度模式: 设定目标Yaw → PENDING 0.5s后启动 */
                 YawCtrl_SetTarget(yaw_mahony);
             }
-            else if (g_yaw.mode == MODE_HYBRID)
+            else if (g_yaw.mode == MODE_HYBRID || g_yaw.mode == MODE_FIG8)
             {
-                /* 融合模式: 记录当前Yaw为目标 → PENDING 0.5s后启动角度阶段 */
+                /* 融合/八字模式: 记录当前Yaw为目标 → 0.5s后启动角度阶段 */
                 YawCtrl_SetTarget(yaw_mahony);
             }
             else
@@ -249,7 +259,8 @@ int main(void)
         if (key_long == KEY_ID_1)
         {
             Track_Stop();
-            YawCtrl_Stop(); /* 仅关电机, 不退出模式 */
+            YawCtrl_Stop();         /* 仅关电机, 不退出模式 */
+            g_yaw.auto_restart = 0; /* 急停取消自动重启授权, 需重新按键 */
         }
 
         if (HAL_GetTick() - tick_last_track >= 10)
@@ -257,29 +268,36 @@ int main(void)
             tick_last_track = HAL_GetTick();
             trace_status = Trace_ReadAll();
 
-            /* 融合模式循迹: 不在丢线且 Track 未启动时自动启动 */
-            if (g_yaw.mode == MODE_HYBRID && g_yaw.hybrid_phase == 1 && g_track.state != TRACK_LOST && g_track.state == TRACK_IDLE)
+            /* 融合/八字模式循迹: Track 未启动时自动启动 */
+            if ((g_yaw.mode == MODE_HYBRID || g_yaw.mode == MODE_FIG8) && g_yaw.hybrid_phase == 1 && g_track.state != TRACK_LOST && g_track.state == TRACK_IDLE)
             {
                 Track_Start();
                 Motor_SetTargetSpeed(g_track.base_speed, g_track.base_speed);
             }
-            if (g_yaw.mode == MODE_HYBRID && g_yaw.hybrid_phase == 1)
+            if ((g_yaw.mode == MODE_HYBRID || g_yaw.mode == MODE_FIG8) && g_yaw.hybrid_phase == 1)
             {
-                /* 进入循迹缓加速: 从35%速度斜坡上升, 给PID时间纠偏并线 */
+                /* 缓加速斜坡 */
                 if (g_yaw.hybrid_entry_cnt > 0)
                 {
                     g_yaw.hybrid_entry_cnt--;
                     float ramp = 1.0f - (float)g_yaw.hybrid_entry_cnt / (float)HYBRID_ENTRY_CYCLES;
                     ramp = ramp * (1.0f - HYBRID_ENTRY_SPEED_MIN) + HYBRID_ENTRY_SPEED_MIN;
                     g_track.base_speed = (int32_t)((float)g_yaw.base_speed * ramp);
+                    g_track.turn_limit = TRACK_TURN_LIMIT;
                 }
                 else
                 {
-                    g_track.base_speed = g_yaw.base_speed; /* 缓加速完成, 恢复全速 */
+                    g_track.base_speed = g_yaw.base_speed;
                 }
 
-                if (g_track.state != TRACK_LOST)
-                    Track_Process(trace_status);
+                /* 窗口内丢线时不让 Track_Process Motor_Stop */
+                g_track.no_stop_on_lost =
+                    (g_yaw.probe_tick != 0 &&
+                     HAL_GetTick() - g_yaw.probe_tick < PROBE_TIMEOUT_MS)
+                        ? 1
+                        : 0;
+
+                Track_Process(trace_status);
             }
             else
             {
@@ -300,6 +318,9 @@ int main(void)
                 snprintf(disp_buf, sizeof(disp_buf), "PEN T%+4.0f S%04d", g_yaw.target_yaw, (int)g_yaw.base_speed);
             else if (g_yaw.mode == MODE_HYBRID)
                 snprintf(disp_buf, sizeof(disp_buf), "HYB %s S%04d",
+                         g_yaw.hybrid_phase ? "TRACK" : "ANGLE", (int)g_yaw.base_speed);
+            else if (g_yaw.mode == MODE_FIG8)
+                snprintf(disp_buf, sizeof(disp_buf), "F8 %s S%04d",
                          g_yaw.hybrid_phase ? "TRACK" : "ANGLE", (int)g_yaw.base_speed);
             else
                 snprintf(disp_buf, sizeof(disp_buf),

@@ -11,7 +11,7 @@
 
 #define TRACK_BASE_PWM_DEFAULT 500
 #define TRACK_SEARCH_PWM_DEFAULT 900
-#define TRACK_TURN_LIMIT_DEFAULT 800
+#define TRACK_TURN_LIMIT_DEFAULT TRACK_TURN_LIMIT
 #define TRACK_LINE_KP_DEFAULT 0.035f // 0.035f
 #define TRACK_LINE_KI_DEFAULT 0.006f // 0.006f
 #define TRACK_LINE_KD_DEFAULT 0.00f
@@ -119,8 +119,11 @@ void Track_Process(uint8_t trace_status)
 
     if (g_track.state == TRACK_LOST)
     {
-        /* 丢线: 直接停止 */
-        Motor_Stop();
+        /* 丢线: 若标志置位则不停止, 交给 YawCtrl 处理 */
+        if (!g_track.no_stop_on_lost)
+        {
+            Motor_Stop();
+        }
         return;
     }
 

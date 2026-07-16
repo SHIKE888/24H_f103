@@ -411,7 +411,7 @@ void OLED_DrawBMP(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1, uint8_t *BMP, 
 {
     uint32_t j = 0;
     uint8_t x = 0, y = 0;
-    uint16_t row_len = 0;
+//    uint16_t row_len = 0;
 
     if (y1 % 8 == 0)
         y = y1 / 8;

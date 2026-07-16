@@ -9,6 +9,9 @@
 #include "main.h"
 #include "pid.h"
 
+/* 循迹转弯差速上限 */
+#define TRACK_TURN_LIMIT 800
+
 typedef enum
 {
     TRACK_IDLE = 0,
@@ -24,7 +27,10 @@ typedef struct
     int32_t search_pwm; /**< 丢线搜索PWM (备用) */
     int32_t turn_limit;
     int16_t last_error;
+    uint8_t no_stop_on_lost; /**< 丢线时不 Motor_Stop (探测窗口用) */
 } TrackCtrl;
+
+extern TrackCtrl g_track;
 
 void Track_Init(void);
 void Track_Start(void);
