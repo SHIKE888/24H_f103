@@ -15,7 +15,7 @@
 #define YAW_KD_DEFAULT 0.0f
 #define YAW_OUT_MAX 1500.0f /* 角度 PID 输出上限 (差速量) */
 #define YAW_BASE_SPEED 500  /* 默认基准速度 */
-#define START_DELAY_MS 800  /* 设定目标后延迟启动时间 (ms) */
+#define START_DELAY_MS 500  /* 设定目标后延迟启动时间 (ms) */
 #define COAST_MS 400        /* 丢线后直冲前进时间 (ms) */
 
 YawCtrl g_yaw;
@@ -161,23 +161,12 @@ void YawCtrl_Update(void)
                     if (g_yaw.fig8_lap_count == 0)
                         g_yaw.fig8_ref_yaw = yaw_mahony;
 
-                    float offset = (float)g_yaw.fig8_sign * FIG8_CROSS_ANGLE;
-                    float correction = 0.0f;
+                    /* 循环交替: 去程(→U2)返回时目标 −102.6°, 返程(→U1)目标 0° */
+                    if (g_yaw.fig8_lap_count & 1) /* 偶数次: 返程→U1, 目标=ref */
+                        g_yaw.saved_yaw = g_yaw.fig8_ref_yaw;
+                    else /* 奇数次: →U2, 目标=−102.6° */
+                        g_yaw.saved_yaw = g_yaw.fig8_ref_yaw + 180.0f + FIG8_CROSS_ANGLE;
 
-                    if (g_yaw.fig8_lap_count >= 2)
-                    {
-                        /* 校准: 偏差量每轮单独算, 不累积 */
-                        correction = yaw_mahony - g_yaw.fig8_ref_yaw;
-                        while (correction > 180.0f)
-                            correction -= 360.0f;
-                        while (correction < -180.0f)
-                            correction += 360.0f;
-                        /* sign=+1 时 err=+δ → 要减δ(偏右), sign=-1 时 err=-δ → 要加δ */
-                        correction = -correction;
-                    }
-
-                    g_yaw.saved_yaw = yaw_mahony + 180.0f + offset + correction;
-                    g_yaw.fig8_sign = -g_yaw.fig8_sign;
                     g_yaw.fig8_lap_count++;
                 }
                 else

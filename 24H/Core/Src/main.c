@@ -203,7 +203,6 @@ int main(void)
             {
                 g_yaw.mode = MODE_FIG8;
                 g_yaw.hybrid_phase = 0;
-                g_yaw.fig8_sign = 1;
                 g_yaw.fig8_ref_yaw = 0.0f;
                 g_yaw.fig8_lap_count = 0;
                 g_yaw.target_yaw = yaw_mahony;
